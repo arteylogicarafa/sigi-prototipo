@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tour del sistema SIGI</title>
+<meta name="claude:search" content="Maqueta navegable de un sistema de inventario llamado SIGI, hecha con HTML, CSS y JavaScript y con datos ficticios. Incluye acceso como usuario o administrador, creación de cuenta con validaciones, recuperación de contraseña, panel, registro de productos, reportes, bitácora, respaldos y restauración, con un recorrido guiado paso a paso al estilo de Bootstrap Tour. Diseño sobrio en azul oscuro, blanco y gris claro con menú lateral.">
+<style>
+/* Plan: azul oscuro (identidad de la guía), blanco y gris claro. Una sola paleta, sin tema oscuro. Barra de demo arriba, cada pantalla debajo, tour como capa encima. */
+:root{--navy:#0B2545;--blue:#1D4E89;--sky:#7FB2E5;--bg:#EEF1F6;--card:#fff;--line:#D8DEE8;--ink:#1B2536;--muted:#5A6579;--ok:#166534;--ok-bg:#DCFCE7;--warn:#7A4B00;--warn-bg:#FFF7E6;--bad:#991B1B;--bad-bg:#FEE2E2;--ribbon:46px;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.5;color:var(--ink);background:var(--bg)}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0;color:var(--navy);text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--navy)}
+.btn.ghost{background:#fff;color:var(--blue)}
+.btn.ghost:hover{background:var(--bg)}
+.btn.danger{background:#B42318;border-color:#B42318}
+.btn.sm{min-height:32px;padding:0 12px;font-size:13px}
+.in.okf{border-color:#2F855A}
+.hint:empty{display:none}
+.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:600;background:var(--ok-bg);color:var(--ok);white-space:nowrap}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.ribbon{position:sticky;top:0;z-index:60;height:var(--ribbon);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:var(--navy);color:#fff;font-size:13px}
+.ribbon span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ribbon b{letter-spacing:.5px}
+.ribbon .btn{min-height:32px;padding:0 14px;font-size:13px;background:var(--sky);border-color:var(--sky);color:var(--navy);flex:none}
+.ribbon .btn:hover{background:#fff}
+@media (max-width:560px){.ribbon .long{display:none}}
+</style>
+<header class="ribbon">
+  <span><b>SIGI</b><span class="long"> · Maqueta de demostración con datos ficticios. Nada se guarda.</span></span>
+  <button class="btn" id="startTour" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>Iniciar tour guiado</button>
+</header>
+
+<style>
+.auth{min-height:calc(100vh - var(--ribbon));display:grid;grid-template-columns:1.05fr 1fr}
+.hero{background:linear-gradient(160deg,var(--navy),#12396B);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:center;gap:18px}
+.brand{display:flex;align-items:center;gap:12px;font-size:34px;font-weight:800}
+.hero h2{color:#fff;font-size:28px;line-height:1.25;font-weight:700;max-width:420px}
+.hero p{margin:0;color:#B8CBE6;max-width:420px}
+.hero ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px;color:#DCE8F8}
+.hero li{display:flex;gap:10px;align-items:center}
+.hero li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sky);flex:none}
+.authside{display:flex;align-items:center;justify-content:center;padding:32px 16px}
+.acard{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:32px;box-shadow:0 8px 28px rgba(11,37,69,.08)}
+.acard h1{font-size:24px}
+.acard .lead{margin:6px 0 20px;color:var(--muted)}
+.f{margin-bottom:14px}
+.f label{display:block;font-weight:600;font-size:13px;margin-bottom:5px;color:#2D3748}
+.f .req{color:#C53030}
+.in{width:100%;min-height:42px;padding:8px 12px;border:1px solid #B9C3D3;border-radius:8px;background:#fff}
+textarea.in{min-height:84px;resize:vertical}
+.in:focus{border-color:var(--blue);outline:3px solid #BFD6F2;outline-offset:0}
+.in.err{border-color:#C53030;background:#FFF8F8}
+.hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.msg{font-size:12.5px;color:#C53030;margin-top:4px}
+.captcha{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:8px;background:#F7F9FC;margin-bottom:14px}
+.captcha .code{font-family:"Courier New",monospace;font-weight:700;font-size:20px;letter-spacing:4px;flex:none;font-style:italic;padding:4px 12px;background:#fff;border:1px dashed #9AA8BE;border-radius:6px;color:var(--navy);text-decoration:line-through;text-decoration-color:#C9D3E3}
+.captcha .in{flex:1;min-width:0}
+.alinks{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;background:var(--bg);border-radius:10px;margin-bottom:18px}
+.rt{min-height:38px;border:0;border-radius:8px;background:none;font-weight:600;color:var(--muted);cursor:pointer}
+.rt[aria-pressed="true"]{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(11,37,69,.18)}
+.acard.wide{max-width:640px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.row2{display:flex;gap:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500!important;font-size:14px!important}
+.chk input{margin-top:3px;width:18px;height:18px;flex:none}
+@media (max-width:640px){.fg{grid-template-columns:1fr}}
+.alinks a,.link{color:var(--blue);font-weight:600;cursor:pointer;text-decoration:underline;background:none;border:0;padding:0}
+.ok-note{padding:12px 14px;border-radius:8px;background:var(--ok-bg);color:var(--ok);font-size:14px;margin-bottom:14px}
+@media (max-width:820px){.auth{grid-template-columns:1fr}.hero{padding:28px 20px}.hero ul{display:none}.hero h2{font-size:22px}.acard{padding:24px 20px}}
+</style>
+<section class="auth view" id="v-login" aria-label="Inicio de sesión">
+  <div class="hero">
+    <div class="brand"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>SIGI</div>
+    <h2>Sistema de Gestión de Inventario</h2>
+    <p>Distribuidora Ejemplo, C.A.<br>Control de entradas, salidas y existencias.</p>
+    <ul><li>Acceso por roles</li><li>Reportes, bitácora y respaldos</li></ul>
+  </div>
+  <div class="authside">
+    <form class="acard" id="loginCard" novalidate>
+      <h1>Iniciar sesión</h1>
+      <p class="lead">Elija cómo desea ingresar.</p>
+      <div class="roles" id="roleTabs" role="group" aria-label="Tipo de acceso">
+        <button type="button" class="rt" data-role="user" aria-pressed="true">Usuario</button>
+        <button type="button" class="rt" data-role="admin" aria-pressed="false">Administrador</button>
+      </div>
+      <div id="loginFields">
+        <div class="f"><label for="fUser">Usuario o correo electrónico <span class="req">*</span></label><input class="in" id="fUser" autocomplete="off" maxlength="40"></div>
+        <div class="f"><label for="fPass">Contraseña <span class="req">*</span></label><input class="in" id="fPass" type="password" autocomplete="off" maxlength="40"></div>
+      </div>
+      <button class="hs" type="button" data-info="login" title="Ficha técnica: seguridad del acceso" aria-label="Más información: seguridad del acceso">i</button>
+      <div class="f">
+        <label for="fCap">Código de verificación <span class="req">*</span></label>
+        <div class="captcha" id="captchaBox"><span class="code" id="capCode"></span><button class="btn ghost sm" type="button" id="capNew" aria-label="Generar otro código" title="Generar otro código">↻</button><input class="in" id="fCap" autocomplete="off" maxlength="5" aria-label="Escriba el código mostrado"></div>
+        <div class="hint" id="capHint"></div>
+      </div>
+      <button class="btn" id="btnLogin" type="submit" style="width:100%">Ingresar</button>
+      <div class="alinks"><a id="linkRecover" role="link" tabindex="0">¿Olvidó su contraseña?</a><button type="button" class="link" id="linkRegister">Crear una cuenta</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="auth view" id="v-recover" hidden aria-label="Recuperar contraseña">
+  <div class="hero">
+    <div class="brand"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>SIGI</div>
+    <h2>Recupere el acceso a su cuenta</h2>
+    <p>Le enviaremos un enlace de un solo uso a su correo registrado.</p>
+  </div>
+  <div class="authside">
+    <form class="acard" id="recoverCard" novalidate>
+      <h1>Recuperar contraseña</h1>
+      <p class="lead">Escriba el correo con el que se registró.</p>
+      <div id="recoverOk" class="ok-note" hidden>Si el correo existe en el sistema, recibirá un enlace que vence en 30 minutos.</div>
+      <div class="f"><label for="fMail">Correo electrónico <span class="req">*</span></label><input class="in" id="fMail" type="email" placeholder="nombre@ejemplo.com" value="almacen@ejemplo.com" autocomplete="off"></div>
+      <button class="btn" id="btnRecover" type="submit" style="width:100%">Enviar enlace de recuperación</button>
+      <div class="alinks"><a id="backLogin" role="link" tabindex="0">Volver al inicio de sesión</a></div>
+    </form>
+  </div>
+</section>
+
+<section class="auth view" id="v-register" hidden aria-label="Crear cuenta">
+  <div class="hero">
+    <div class="brand"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>SIGI</div>
+    <h2>Cree su cuenta</h2>
+    <p>Cada campo se valida mientras escribe.</p>
+    <ul><li>Solo letras donde van letras</li><li>Solo números donde van números</li><li>Fechas reales, con formato dd/mm/aaaa</li></ul>
+  </div>
+  <div class="authside">
+    <form class="acard wide" id="regCard" novalidate>
+      <h1>Crear una cuenta</h1>
+      <p class="lead">Los campos con asterisco son obligatorios.</p>
+      <div id="regOk" class="ok-note" hidden>Datos válidos. En un sistema real la cuenta quedaría pendiente de aprobación por el administrador. Aquí no se guarda nada.</div>
+      <div class="fg">
+        <div class="f"><label for="gNom">Nombres <span class="req">*</span></label><input class="in" id="gNom" autocomplete="off" maxlength="40"></div>
+        <div class="f"><label for="gApe">Apellidos <span class="req">*</span></label><input class="in" id="gApe" autocomplete="off" maxlength="40"></div>
+        <div class="f"><label for="gCed">Cédula de identidad <span class="req">*</span></label><div class="row2"><select class="in" id="gCedT" style="width:72px;flex:none" aria-label="Nacionalidad"><option>V</option><option>E</option></select><input class="in" id="gCed" inputmode="numeric" maxlength="8" autocomplete="off"></div><div class="hint" id="gCedH"></div></div>
+        <div class="f"><label for="gFec">Fecha de nacimiento <span class="req">*</span></label><input class="in" id="gFec" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off"></div>
+        <div class="f"><label for="gTel">Teléfono móvil <span class="req">*</span></label><input class="in" id="gTel" inputmode="numeric" maxlength="11" placeholder="04141234567" autocomplete="off"></div>
+        <div class="f"><label for="gMail">Correo electrónico <span class="req">*</span></label><input class="in" id="gMail" type="text" inputmode="email" maxlength="60" placeholder="nombre@ejemplo.com" autocomplete="off"></div>
+        <div class="f"><label for="gUser">Nombre de usuario <span class="req">*</span></label><input class="in" id="gUser" maxlength="20" autocomplete="off"></div>
+        <div class="f"></div>
+        <div class="f"><label for="gPass">Contraseña <span class="req">*</span></label><input class="in" id="gPass" type="password" maxlength="30" autocomplete="off"></div>
+        <div class="f"><label for="gPass2">Confirmar contraseña <span class="req">*</span></label><input class="in" id="gPass2" type="password" maxlength="30" autocomplete="off"></div>
+      </div>
+      <div class="f"><label class="chk" for="gTerm"><input type="checkbox" id="gTerm"><span>Acepto las condiciones de uso del sistema <span class="req">*</span></span></label><div class="hint" id="gTermH"></div></div>
+      <button class="btn" id="btnReg" type="submit" style="width:100%">Crear cuenta</button>
+      <div class="alinks"><button type="button" class="link" id="backLogin2">Ya tengo cuenta: volver al inicio de sesión</button></div>
+    </form>
+  </div>
+</section>
+
+<style>
+.shell{display:grid;grid-template-columns:244px 1fr;min-height:calc(100vh - var(--ribbon))}
+.side{background:var(--navy);color:#fff;position:sticky;top:var(--ribbon);height:calc(100vh - var(--ribbon));padding:18px 12px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.side .brand{font-size:22px;padding:2px 10px 16px}
+.nav{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:8px;border:0;background:none;color:#C9D6EA;text-align:left;cursor:pointer;font-size:14.5px}
+.nav:hover{background:#17375F;color:#fff}
+.nav[aria-current="page"]{background:var(--blue);color:#fff;font-weight:600}
+.nav svg{flex:none}
+.navsep{margin:10px 12px 4px;font-size:11px;letter-spacing:1.4px;color:#7E93B3}
+.main{min-width:0;padding:0 28px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
+.top h1{font-size:22px}
+.user{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.user b{display:block;color:var(--ink);font-size:13.5px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
+.panel h2{font-size:17px;margin-bottom:4px}
+.panel .sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:10px 12px;white-space:nowrap}
+th:first-child{border-radius:8px 0 0 0}th:last-child{border-radius:0 8px 0 0}
+td{padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:nth-child(even){background:#F7F9FC}
+td.num,th.num{text-align:right}
+.acts{display:flex;gap:6px}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+@media (max-width:980px){.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}}
+@media (max-width:820px){
+ .shell{grid-template-columns:1fr}
+ .side{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:8px;gap:4px}
+ .side .brand,.navsep{display:none}
+ .nav{width:auto;white-space:nowrap;padding:9px 12px}
+ .main{padding:0 14px 32px}.g2{grid-template-columns:1fr}.top h1{font-size:19px}.user div{display:none}
+}
+@media (max-width:520px){.g4,.g3{grid-template-columns:1fr}}
+</style>
+<div class="shell view" id="v-app" hidden>
+  <aside class="side" id="sideNav" aria-label="Menú principal">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>SIGI</div>
+    <button class="nav" data-go="dashboard"></button>
+    <button class="nav" data-go="productos"></button>
+    <button class="nav" data-go="reportes"></button>
+    <div class="navsep adm">ADMINISTRACIÓN</div>
+    <button class="nav adm" data-go="bitacora"></button>
+    <button class="nav adm" data-go="respaldos"></button>
+    <button class="nav adm" data-go="restaurar"></button>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="user"><div><b>Usuario Demo</b><span id="uRole">Usuario</span></div><button class="hs inline" type="button" data-info="roles" title="Ficha técnica: roles y permisos" aria-label="Más información: roles y permisos">i</button><div class="av" style="display:flex">UD</div><button class="btn ghost sm" id="btnLogout" type="button">Salir</button></div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <style>
+    .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;border-top:4px solid var(--blue)}
+    .kpi .t{font-size:13px;color:var(--muted)}
+    .kpi .n{font-size:32px;font-weight:700;color:var(--navy);line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}
+    .kpi .s{font-size:12.5px;color:var(--muted)}
+    .kpi.alert{border-top-color:#D97706}
+    .bars{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:8px}
+    .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:12px;color:var(--muted)}
+    .bar i{display:block;width:100%;max-width:44px;border-radius:6px 6px 0 0;background:var(--blue)}
+    .bar b{color:var(--ink);font-variant-numeric:tabular-nums}
+    </style>
+    <div class="page" id="p-dashboard">
+      <div class="grid g4" id="kpis" style="margin-bottom:18px">
+        <div class="kpi"><div class="t">Productos activos</div><div class="n">24</div><div class="s">en catálogo</div></div>
+        <div class="kpi"><div class="t">Entradas del mes</div><div class="n">8</div><div class="s">movimientos</div></div>
+        <div class="kpi"><div class="t">Salidas del mes</div><div class="n">11</div><div class="s">movimientos</div></div>
+        <div class="kpi alert"><div class="t">Bajo el mínimo</div><div class="n">3</div><div class="s">requieren reposición</div></div>
+      </div>
+      <div class="grid g2" style="grid-template-columns:1.4fr 1fr">
+        <div class="panel" id="lowStock"><button class="hs" type="button" data-info="kpi" title="Ficha técnica: de dónde sale este dato" aria-label="Más información: de dónde sale este dato">i</button><h2>Productos por reponer</h2><p class="sub">Existencia actual frente al mínimo definido.</p>
+          <div class="scroll"><table><thead><tr><th>Código</th><th>Producto</th><th class="num">Existencia</th><th class="num">Mínimo</th><th>Alerta</th></tr></thead><tbody>
+          <tr><td>PRD-0001</td><td>Producto A (ejemplo)</td><td class="num">2</td><td class="num">5</td><td><span class="pill warn">Bajo stock</span></td></tr>
+          <tr><td>PRD-0002</td><td>Producto B (ejemplo)</td><td class="num">4</td><td class="num">6</td><td><span class="pill warn">Bajo stock</span></td></tr>
+          <tr><td>PRD-0003</td><td>Producto C (ejemplo)</td><td class="num">3</td><td class="num">5</td><td><span class="pill warn">Bajo stock</span></td></tr>
+          </tbody></table></div></div>
+        <div class="panel" id="weekChart"><h2>Movimientos de la semana</h2><p class="sub">Entradas y salidas por día. Datos de ejemplo.</p>
+          <div class="bars" role="img" aria-label="Movimientos por día: lunes 3, martes 5, miércoles 2, jueves 6, viernes 4, sábado 1, domingo 0">
+            <div class="bar"><b>3</b><i style="height:50%"></i>Lun</div><div class="bar"><b>5</b><i style="height:83%"></i>Mar</div><div class="bar"><b>2</b><i style="height:33%"></i>Mié</div><div class="bar"><b>6</b><i style="height:100%"></i>Jue</div><div class="bar"><b>4</b><i style="height:66%"></i>Vie</div><div class="bar"><b>1</b><i style="height:17%"></i>Sáb</div><div class="bar"><b>0</b><i style="height:2px"></i>Dom</div>
+          </div></div>
+      </div>
+    </div>
+
+    <!-- PRODUCTOS -->
+    <div class="page" id="p-productos" hidden>
+      <form class="panel" id="productForm" novalidate>
+        <button class="hs" type="button" data-info="er" title="Ficha técnica: modelo de datos" aria-label="Más información: modelo de datos de productos">i</button>
+        <h2>Registro de producto</h2><p class="sub">Los campos con asterisco son obligatorios.</p>
+        <div class="grid g2">
+          <div class="f"><label for="fCode">Código <span class="req">*</span></label><input class="in" id="fCode" placeholder="PRD-0000" maxlength="8" autocomplete="off"><div class="hint"></div></div>
+          <div class="f"><label for="fName">Nombre <span class="req">*</span></label><input class="in" id="fName" placeholder="Nombre del producto" maxlength="50" autocomplete="off"></div>
+          <div class="f"><label for="fCat">Categoría <span class="req">*</span></label><select class="in" id="fCat"><option value="">Seleccione una categoría</option><option>Categoría 1</option><option>Categoría 2</option></select></div>
+          <div class="f"><label for="fProv">Proveedor</label><select class="in" id="fProv"><option value="">Seleccione un proveedor</option><option>Proveedor 1</option><option>Proveedor 2</option></select></div>
+          <div class="f"><label for="fPrice">Precio de referencia <span class="req">*</span></label><input class="in" id="fPrice" inputmode="decimal" placeholder="0,00" maxlength="10" autocomplete="off"></div>
+          <div class="f"><label for="fMin">Existencia mínima <span class="req">*</span></label><input class="in" id="fMin" inputmode="numeric" placeholder="0" maxlength="6" autocomplete="off"></div>
+          <div class="f"><label for="fStock">Existencias actuales</label><input class="in" id="fStock" value="0" disabled><div class="hint">Solo cambia con entradas y salidas.</div></div>
+          <div class="f"><label for="fState">Estado</label><select class="in" id="fState"><option>Activo</option><option>Inactivo</option></select></div>
+        </div>
+        <div class="f"><label for="fDesc">Descripción</label><textarea class="in" id="fDesc" maxlength="300" placeholder="Descripción breve (máximo 300 caracteres)"></textarea></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" type="reset" id="btnCancel">Cancelar</button><button class="btn" type="submit">Guardar producto</button></div>
+      </form>
+      <div class="panel" id="productTable"><button class="hs" type="button" data-info="baja" title="Ficha técnica: borrar, desactivar o archivar" aria-label="Más información: borrar, desactivar o archivar">i</button><h2>Productos registrados</h2><p class="sub">Desactivar conserva el historial de movimientos.</p>
+        <div class="scroll"><table><thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th class="num">Existencia</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+        <tr><td>PRD-0001</td><td>Producto A (ejemplo)</td><td>Categoría 1</td><td class="num">2</td><td><span class="pill">Activo</span></td><td><div class="acts"><button class="btn ghost sm" data-toast="Aquí se abriría el formulario de edición.">Editar</button><button class="btn ghost sm" data-confirm="desactivar">Desactivar</button></div></td></tr>
+        <tr><td>PRD-0002</td><td>Producto B (ejemplo)</td><td>Categoría 1</td><td class="num">4</td><td><span class="pill">Activo</span></td><td><div class="acts"><button class="btn ghost sm" data-toast="Aquí se abriría el formulario de edición.">Editar</button><button class="btn ghost sm" data-confirm="desactivar">Desactivar</button></div></td></tr>
+        <tr><td>PRD-0003</td><td>Producto C (ejemplo)</td><td>Categoría 2</td><td class="num">3</td><td><span class="pill">Activo</span></td><td><div class="acts"><button class="btn ghost sm" data-toast="Aquí se abriría el formulario de edición.">Editar</button><button class="btn ghost sm" data-confirm="desactivar">Desactivar</button></div></td></tr>
+        <tr><td>PRD-0004</td><td>Producto D (ejemplo)</td><td>Categoría 2</td><td class="num">40</td><td><span class="pill">Activo</span></td><td><div class="acts"><button class="btn ghost sm" data-toast="Aquí se abriría el formulario de edición.">Editar</button><button class="btn ghost sm" data-confirm="desactivar">Desactivar</button></div></td></tr>
+        </tbody></table></div>
+        <div class="pager"><span>Mostrando 4 de 24 registros</span><span>Anterior · <b style="color:var(--navy)">1</b> · 2 · 3 · Siguiente</span></div>
+      </div>
+    </div>
+
+    <!-- REPORTES -->
+    <div class="page" id="p-reportes" hidden>
+      <div class="panel" id="repFilters"><button class="hs" type="button" data-info="sql" title="Ficha técnica: la consulta del reporte" aria-label="Más información: la consulta del reporte">i</button><h2>Criterios de búsqueda</h2><p class="sub">Se pueden combinar.</p>
+        <div class="grid g3">
+          <div class="f"><label for="rType">Tipo de reporte</label><select class="in" id="rType"><option>Movimientos</option><option>Existencias</option><option>Bajo el mínimo</option></select></div>
+          <div class="f"><label for="rFrom">Fecha desde</label><input class="in" id="rFrom" value="01/12/2026" inputmode="numeric" maxlength="10" autocomplete="off"></div>
+          <div class="f"><label for="rTo">Fecha hasta</label><input class="in" id="rTo" value="10/12/2026" inputmode="numeric" maxlength="10" autocomplete="off"></div>
+          <div class="f"><label for="rProd">Producto</label><select class="in" id="rProd"><option>Todos</option><option>Producto A (ejemplo)</option></select></div>
+          <div class="f"><label for="rCat">Categoría</label><select class="in" id="rCat"><option>Todas</option><option>Categoría 1</option></select></div>
+          <div class="f"><label for="rState">Estado</label><select class="in" id="rState"><option>Registrado</option><option>Anulado</option></select></div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" data-toast="Filtros restablecidos (ejemplo).">Limpiar filtros</button><button class="btn" id="btnSearch" type="button">Buscar</button></div>
+      </div>
+      <div class="panel" id="repResults">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px"><div><h2>Resultados</h2><p class="sub" style="margin:0">Movimientos del 01/12/2026 al 10/12/2026.</p></div>
+          <div class="acts" style="flex-wrap:wrap"><button class="btn ghost sm" data-toast="Se generaría el PDF con los filtros aplicados.">PDF</button><button class="btn ghost sm" data-toast="Se generaría el archivo de Excel.">Excel</button><button class="btn ghost sm" data-toast="Se generaría el archivo CSV.">CSV</button><button class="btn sm" data-toast="Se abriría la vista de impresión.">Imprimir</button></div></div>
+        <div class="grid g3" style="margin-bottom:14px">
+          <div class="kpi" style="padding:12px 16px"><div class="t">Registros encontrados</div><div class="n" style="font-size:26px">6</div></div>
+          <div class="kpi" style="padding:12px 16px"><div class="t">Unidades de entrada</div><div class="n" style="font-size:26px">62</div></div>
+          <div class="kpi alert" style="padding:12px 16px"><div class="t">Unidades de salida</div><div class="n" style="font-size:26px">12</div></div>
+        </div>
+        <div class="scroll"><table><thead><tr><th>Fecha</th><th>Número</th><th>Producto</th><th>Tipo</th><th class="num">Cantidad</th><th>Responsable</th></tr></thead><tbody>
+        <tr><td>09/12/2026</td><td>ENT-000004</td><td>Producto D (ejemplo)</td><td>Entrada</td><td class="num">+30</td><td>almacen.demo</td></tr>
+        <tr><td>08/12/2026</td><td>SAL-000007</td><td>Producto A (ejemplo)</td><td>Salida</td><td class="num">−3</td><td>almacen.demo</td></tr>
+        <tr><td>05/12/2026</td><td>ENT-000003</td><td>Producto B (ejemplo)</td><td>Entrada</td><td class="num">+20</td><td>almacen.demo</td></tr>
+        <tr><td>04/12/2026</td><td>SAL-000006</td><td>Producto C (ejemplo)</td><td>Salida</td><td class="num">−5</td><td>almacen.demo</td></tr>
+        <tr><td>03/12/2026</td><td>SAL-000005</td><td>Producto D (ejemplo)</td><td>Salida</td><td class="num">−4</td><td>almacen.demo</td></tr>
+        <tr><td>01/12/2026</td><td>ENT-000002</td><td>Producto A (ejemplo)</td><td>Entrada</td><td class="num">+12</td><td>almacen.demo</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <!-- BITÁCORA -->
+    <div class="page" id="p-bitacora" hidden>
+      <div class="panel" id="logFilters"><button class="hs" type="button" data-info="bitacora" title="Ficha técnica: tabla de la bitácora" aria-label="Más información: tabla de la bitácora">i</button><h2>Bitácora de auditoría</h2><p class="sub">Solo el administrador puede consultarla. No se puede editar ni borrar.</p>
+        <div class="grid g4">
+          <div class="f"><label for="lUser">Usuario</label><select class="in" id="lUser"><option>Todos</option></select></div>
+          <div class="f"><label for="lFrom">Desde</label><input class="in" id="lFrom" value="09/12/2026" inputmode="numeric" maxlength="10" autocomplete="off"></div>
+          <div class="f"><label for="lMod">Módulo</label><select class="in" id="lMod"><option>Todos</option></select></div>
+          <div class="f"><label for="lAct">Operación</label><select class="in" id="lAct"><option>Todas</option></select></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end"><button class="btn" id="btnFilter" type="button">Filtrar</button></div>
+      </div>
+      <div class="panel"><div class="scroll"><table><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Módulo</th><th>Operación</th><th>Registro</th><th>Resultado</th></tr></thead><tbody>
+        <tr><td>10/12/2026 16:42</td><td>almacen.demo</td><td>Entradas</td><td>REGISTRO</td><td>ENT-000004</td><td><span class="pill">Exitoso</span></td></tr>
+        <tr><td>10/12/2026 16:35</td><td>almacen.demo</td><td>Acceso</td><td>INICIO DE SESIÓN</td><td>—</td><td><span class="pill">Exitoso</span></td></tr>
+        <tr id="logFail"><td>10/12/2026 16:31</td><td>(sin identificar)</td><td>Acceso</td><td>INTENTO FALLIDO</td><td>—</td><td><span class="pill bad">Fallido</span></td></tr>
+        <tr><td>10/12/2026 15:58</td><td>admin.demo</td><td>Usuarios</td><td>CAMBIO DE ROL</td><td>usuario 3</td><td><span class="pill">Exitoso</span></td></tr>
+        <tr><td>10/12/2026 15:20</td><td>admin.demo</td><td>Respaldos</td><td>GENERACIÓN</td><td>respaldo_20261210_1520</td><td><span class="pill">Exitoso</span></td></tr>
+        <tr><td>10/12/2026 11:07</td><td>super.demo</td><td>Reportes</td><td>EXPORTACIÓN</td><td>PDF</td><td><span class="pill">Exitoso</span></td></tr>
+        <tr><td>09/12/2026 17:03</td><td>admin.demo</td><td>Movimientos</td><td>ANULACIÓN</td><td>ENT-000002</td><td><span class="pill">Exitoso</span></td></tr>
+      </tbody></table></div><div class="pager"><span>Mostrando 7 de 214 registros</span><span>Anterior · <b style="color:var(--navy)">1</b> · 2 · 3 · Siguiente</span></div></div>
+    </div>
+
+    <!-- RESPALDOS -->
+    <div class="page" id="p-respaldos" hidden>
+      <div class="panel" id="backupForm"><h2>Generar respaldo</h2><p class="sub">Elija qué incluir. El archivo se nombra con tipo, fecha y hora.</p>
+        <div class="grid g2" style="grid-template-columns:1fr 2fr auto;align-items:end">
+          <div class="f"><label for="bType">Tipo de respaldo</label><select class="in" id="bType"><option>Base de datos</option><option>Archivos</option><option>Completo</option></select></div>
+          <div class="f"><label for="bDesc">Descripción</label><input class="in" id="bDesc" placeholder="Ej.: antes de actualizar el sistema"></div>
+          <div class="f"><button class="btn" id="btnBackup" type="button" style="width:100%">Generar respaldo</button></div>
+        </div>
+      </div>
+      <div class="panel" id="backupList"><button class="hs" type="button" data-info="respaldo" title="Ficha técnica: cómo se hace un respaldo" aria-label="Más información: cómo se hace un respaldo">i</button><h2>Respaldos disponibles</h2><p class="sub">Guardados fuera de la carpeta pública del servidor.</p>
+        <div class="scroll"><table><thead><tr><th>Archivo</th><th>Tipo</th><th class="num">Tamaño</th><th>Creado</th><th>Usuario</th><th>Integridad</th><th>Acciones</th></tr></thead><tbody id="backupRows">
+        <tr><td>respaldo_20261210_1520.dump</td><td>Completo</td><td class="num">48 MB</td><td>10/12/2026 15:20</td><td>admin.demo</td><td><span class="pill">Verificado</span></td><td><div class="acts"><button class="btn ghost sm" data-toast="Se descargaría el archivo, solo para el administrador.">Descargar</button><button class="btn ghost sm" data-go="restaurar">Restaurar</button></div></td></tr>
+        <tr><td>respaldo_20261207_0300.dump</td><td>Base de datos</td><td class="num">12 MB</td><td>07/12/2026 03:00</td><td>programado</td><td><span class="pill">Verificado</span></td><td><div class="acts"><button class="btn ghost sm" data-toast="Se descargaría el archivo, solo para el administrador.">Descargar</button><button class="btn ghost sm" data-go="restaurar">Restaurar</button></div></td></tr>
+        <tr><td>respaldo_20261130_0300.dump</td><td>Base de datos</td><td class="num">11 MB</td><td>30/11/2026 03:00</td><td>programado</td><td><span class="pill">Verificado</span></td><td><div class="acts"><button class="btn ghost sm" data-toast="Se descargaría el archivo, solo para el administrador.">Descargar</button><button class="btn ghost sm" data-go="restaurar">Restaurar</button></div></td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <!-- RESTAURAR -->
+    <style>
+    .steps{display:grid;gap:18px}
+    .step{border:1px solid var(--line);border-radius:10px;padding:16px;background:#fff}
+    .step h3{font-size:15px;display:flex;gap:10px;align-items:center;margin-bottom:10px}
+    .step h3 i{width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:13px}
+    .info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;font-size:13.5px}
+    .info span{display:block;color:var(--muted);font-size:12px}
+    .warnbox{border:1px solid #F5C26B;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:14px 16px;font-size:14px;margin-bottom:14px}
+    .modalback{position:fixed;inset:0;z-index:1200;background:rgba(7,20,40,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal{background:#fff;border-radius:14px;padding:24px;max-width:400px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+    .modal h3{font-size:18px;margin-bottom:8px}.modal p{margin:0 0 18px;color:var(--muted)}
+    .modal .row{display:flex;gap:10px;justify-content:flex-end}
+    .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1300;background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;max-width:min(92vw,460px);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+    </style>
+    <div class="page" id="p-restaurar" hidden>
+      <div class="panel" id="restoreCard"><button class="hs" type="button" data-info="restaurar" title="Ficha técnica: cómo se restaura" aria-label="Más información: cómo se restaura">i</button><h2>Restaurar respaldo</h2><p class="sub">Operación delicada. Solo el administrador puede ejecutarla.</p>
+        <div class="steps">
+          <div class="step"><h3><i>1</i>Seleccione el respaldo</h3><div class="f" style="margin:0"><label for="rSel" class="hint" style="margin:0 0 5px">Respaldo</label><select class="in" id="rSel"><option>respaldo_20261210_1520.dump</option><option>respaldo_20261207_0300.dump</option><option>respaldo_20261130_0300.dump</option></select></div></div>
+          <div class="step"><h3><i>2</i>Revise la información</h3><div class="info"><div><span>Tipo</span>Completo</div><div><span>Creado</span>10/12/2026 15:20</div><div><span>Creado por</span>admin.demo</div><div><span>Huella SHA-256</span><code>a3f1…9c2e</code> <span class="pill" style="margin-left:4px">Coincide</span></div></div></div>
+          <div class="step"><h3><i>3</i>Advertencia y confirmación</h3>
+            <div class="warnbox">La información actual será <b>sustituida</b> por la del respaldo. Antes de restaurar, el sistema crea automáticamente un respaldo del estado actual.</div>
+            <div class="grid g2"><div class="f"><label for="rWord">Escriba RESTAURAR para confirmar <span class="req">*</span></label><input class="in" id="rWord" placeholder="RESTAURAR" autocomplete="off"></div><div class="f"><label for="rPass">Su contraseña <span class="req">*</span></label><input class="in" id="rPass" type="password" value="ejemplo" autocomplete="off"></div></div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" data-go="respaldos">Cancelar</button><button class="btn danger" id="btnRestore" type="button">Restaurar respaldo</button></div></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modalback" id="modal" hidden><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mTitle" aria-describedby="mText"><h3 id="mTitle"></h3><p id="mText"></p><div class="row"><button class="btn ghost" id="mNo" type="button">Cancelar</button><button class="btn" id="mYes" type="button"></button></div></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<style>
+.hs{position:absolute;top:12px;right:12px;z-index:5;width:30px;height:30px;border-radius:50%;border:0;background:var(--blue);color:#fff;font:italic 700 16px Georgia,serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;animation:pulse 2.4s infinite}
+.hs:hover{background:var(--navy)}
+.hs.inline{position:static;width:26px;height:26px;font-size:14px;flex:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(29,78,137,.55)}70%{box-shadow:0 0 0 10px rgba(29,78,137,0)}100%{box-shadow:0 0 0 0 rgba(29,78,137,0)}}
+.panel,.acard{position:relative}
+.panel>h2,.acard>h1{padding-right:40px}
+.infoback{position:fixed;inset:0;z-index:1250;background:rgba(7,20,40,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.info-card{background:#fff;border-radius:14px;width:100%;max-width:780px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden}
+.info-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 22px 12px;border-bottom:1px solid var(--line)}
+.info-head h3{font-size:19px}
+.info-head .tag{display:inline-block;background:#E6EEF9;color:var(--blue);padding:2px 10px;border-radius:20px;font-size:12px;font-weight:600;margin-bottom:6px}
+.info-x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--muted);padding:2px 8px;border-radius:6px}
+.ib{padding:16px 22px 22px;overflow-y:auto;font-size:14.5px}
+.ib p{margin:0 0 12px;color:#34405A}
+.ib h4{margin:16px 0 6px;font-size:14px;color:var(--navy)}
+.ib ul{margin:0 0 12px;padding-left:20px;color:#34405A}.ib li{margin-bottom:4px}
+.ib pre{margin:0 0 12px;padding:12px 14px;background:#F3F6FA;border:1px solid var(--line);border-radius:8px;overflow-x:auto;font:12.5px/1.55 "Courier New",monospace;color:#1B2536}
+.ib table td,.ib table th{white-space:normal}
+.ib .erwrap{overflow-x:auto;margin:4px 0 12px;border:1px solid var(--line);border-radius:10px;background:#FAFBFD}.ib svg{display:block;width:100%;min-width:620px;height:auto}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:4px 0 14px}
+.fb{flex:1 1 120px;border:1px solid #B9C3D3;border-radius:10px;padding:10px 12px;background:#F7F9FC;font-size:12.5px;color:var(--muted)}
+.fb b{display:block;color:var(--navy);font-size:13.5px;margin-bottom:2px}
+.ar{align-self:center;color:var(--blue);font-weight:700}
+@media (max-width:560px){.ar{display:none}.info-head,.ib{padding-left:16px;padding-right:16px}}
+</style>
+<div class="infoback" id="info" hidden><div class="info-card" role="dialog" aria-modal="true" aria-labelledby="iTitle"><div class="info-head"><div><span class="tag" id="iTag"></span><h3 id="iTitle"></h3></div><button class="info-x" id="iClose" type="button" aria-label="Cerrar la ficha">×</button></div><div class="ib" id="iBody"></div></div></div>
+
+<style>
+.tblock{position:fixed;inset:0;z-index:2000;background:transparent}
+.spot{position:fixed;z-index:2001;pointer-events:none;border-radius:12px;box-shadow:0 0 0 9999px rgba(7,20,40,.74),0 0 0 3px var(--sky);transition:top .25s,left .25s,width .25s,height .25s}
+.pop{position:fixed;z-index:2002;width:370px;max-width:calc(100vw - 24px);background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.4);overflow:hidden}
+.pop .bar{height:5px;background:#DCE5F2}.pop .bar i{display:block;height:100%;background:var(--blue);transition:width .25s}
+.pop .body{padding:18px 20px 12px}
+.pop .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.pop .tag{background:#E6EEF9;color:var(--blue);padding:2px 10px;border-radius:20px;font-weight:600}
+.pop h3{font-size:18px;margin-bottom:6px}
+.pop p{margin:0;color:#34405A;font-size:14.5px}
+.pop .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 20px 16px}
+.pop .foot .grp{display:flex;gap:8px}
+.pop .x{background:none;border:0;cursor:pointer;color:var(--muted);font-size:22px;line-height:1;padding:2px 6px;border-radius:6px}
+.pop .skip{background:none;border:0;color:var(--muted);cursor:pointer;text-decoration:underline;font-size:13px;padding:6px 0}
+@media (max-width:700px){.pop{left:12px!important;right:12px;top:auto!important;bottom:12px;width:auto;max-width:none}.pop p{font-size:14px}}
+</style>
+<div class="tblock" id="tblock" hidden></div>
+<div class="spot" id="spot" hidden></div>
+<div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="pTitle" hidden>
+  <div class="bar"><i id="pBar"></i></div>
+  <div class="body"><div class="meta"><span class="tag" id="pTag"></span><span id="pStep"></span><button class="x" id="pClose" type="button" aria-label="Cerrar el tour">×</button></div><h3 id="pTitle"></h3><p id="pText"></p></div>
+  <div class="foot"><button class="skip" id="pSkip" type="button">Saltar tour</button><div class="grp"><button class="btn ghost sm" id="pPrev" type="button">Anterior</button><button class="btn sm" id="pNext" type="button">Siguiente</button></div></div>
+</div>
+
+<script>
+(function(){
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var ICON={
+ dashboard:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+ productos:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+ reportes:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ bitacora:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ respaldos:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+ restaurar:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>'
+};
+var TITLES={dashboard:'Dashboard',productos:'Registro de productos',reportes:'Reportes',bitacora:'Bitácora de auditoría',respaldos:'Respaldos',restaurar:'Restaurar respaldo'};
+var LABELS={dashboard:'Dashboard',productos:'Productos',reportes:'Reportes',bitacora:'Bitácora',respaldos:'Respaldos',restaurar:'Restaurar'};
+$$('.nav').forEach(function(b){var k=b.getAttribute('data-go');b.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[k]+'</svg><span>'+LABELS[k]+'</span>'});
+
+var current='login';
+var role='user',ADMINV={bitacora:1,respaldos:1,restaurar:1};
+function applyRole(r){role=r;
+  $$('.adm').forEach(function(e){e.hidden=r!=='admin'});
+  $('#uRole').textContent=r==='admin'?'Administrador':'Usuario';
+  $$('.rt').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-role')===r?'true':'false')})}
+function showView(n){
+  if(!n||(!TITLES[n]&&n!=='login'&&n!=='recover'&&n!=='register'))n='login';
+  if(ADMINV[n]&&role!=='admin')n='dashboard';
+  current=n;
+  var auth=(n==='login'||n==='recover'||n==='register');
+  $('#v-login').hidden=n!=='login';$('#v-recover').hidden=n!=='recover';$('#v-register').hidden=n!=='register';$('#v-app').hidden=auth;
+  if(!auth){
+    $$('.page').forEach(function(p){p.hidden=p.id!=='p-'+n});
+    $$('.nav').forEach(function(b){if(b.getAttribute('data-go')===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+    $('#pageTitle').textContent=TITLES[n];
+  }
+  window.scrollTo(0,0);
+  try{var h=n==='recover'?'recuperar':n==='register'?'cuenta':n;if(location.hash!=='#'+h)history.replaceState(null,'','#'+h)}catch(e){}
+}
+function fromHash(){var h=(location.hash||'').slice(1);if(h==='recuperar')h='recover';if(h==='cuenta')h='register';return h}
+window.addEventListener('hashchange',function(){if(!tour.on)showView(fromHash())});
+
+/* Interacciones de la maqueta */
+var tt;function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},3200)}
+document.addEventListener('click',function(e){
+  if(tour.on)return;
+  var g=e.target.closest('[data-go]');if(g){showView(g.getAttribute('data-go'));return}
+  var t=e.target.closest('[data-toast]');if(t){toast(t.getAttribute('data-toast'));return}
+  var c=e.target.closest('[data-confirm]');if(c){ask('¿Desactivar este producto?','El producto deja de usarse en operaciones nuevas, pero su historial se conserva.','Sí, desactivar',false,function(){toast('Producto desactivado (ejemplo, no se guardó nada).')})}
+});
+function ask(title,text,yes,danger,fn){
+  $('#mTitle').textContent=title;$('#mText').textContent=text;var y=$('#mYes');y.textContent=yes;y.className='btn'+(danger?' danger':'');
+  $('#modal').hidden=false;$('#mNo').focus();
+  y.onclick=function(){$('#modal').hidden=true;fn()};
+  $('#mNo').onclick=function(){$('#modal').hidden=true};
+}
+$('#modal').addEventListener('click',function(e){if(e.target.id==='modal')$('#modal').hidden=true});
+/* Motor de validación: filtra lo que se escribe y explica el formato correcto */
+var V={};
+function bind(id,o){
+  var el=$('#'+id);if(!el)return;
+  var h=o.hintEl?$(o.hintEl):el.parentNode.querySelector('.hint,.msg');
+  if(!h){h=document.createElement('div');el.parentNode.appendChild(h)}
+  o.h=h;o.base=o.hint||'';h.className='hint';h.textContent=o.base;V[id]=o;
+  el.addEventListener('input',function(){
+    if(o.filter){var v=el.value,n=o.filter(v);
+      if(n!==v){var p=el.selectionStart,d=v.length-n.length;el.value=n;
+        try{el.setSelectionRange(Math.max(0,p-d),Math.max(0,p-d))}catch(x){}
+        o.touched=true;check(id);
+        if(o.fmsg&&(o.isBad?o.isBad(v):true)){o.h.className='msg';o.h.textContent=o.fmsg;el.classList.add('err');el.classList.remove('okf');
+          o.flashing=true;clearTimeout(o.ft);o.ft=setTimeout(function(){o.flashing=false;if(o.touched)check(id)},2600)}
+        return}}
+    if(o.flashing)return;
+    if(o.touched)check(id)});
+  el.addEventListener('change',function(){if(o.touched)check(id)});
+  el.addEventListener('blur',function(){o.touched=true;o.flashing=false;clearTimeout(o.ft);check(id)});
+}
+function check(id){var o=V[id],el=$('#'+id),v=(el.value||'').trim(),m='';
+  if(!v){if(o.required)m=o.req||'Este campo es obligatorio.'}else m=o.test?(o.test(v)||''):'';
+  el.classList.toggle('err',!!m);el.classList.toggle('okf',!m&&!!v);
+  el.setAttribute('aria-invalid',m?'true':'false');
+  o.h.className=m?'msg':'hint';o.h.textContent=m||o.base;return !m}
+function setErr(id,m){var o=V[id],el=$('#'+id);el.classList.add('err');el.classList.remove('okf');o.h.className='msg';o.h.textContent=m}
+function checkAll(ids){var ok=true,first=null;ids.forEach(function(i){V[i].touched=true;V[i].flashing=false;if(!check(i)){ok=false;if(!first)first=i}});
+  if(first)try{$('#'+first).focus()}catch(e){}return ok}
+function clearV(ids){ids.forEach(function(i){var o=V[i],el=$('#'+i);if(!o)return;o.touched=false;o.flashing=false;clearTimeout(o.ft);el.classList.remove('err','okf');el.removeAttribute('aria-invalid');o.h.className='hint';o.h.textContent=o.base})}
+function demoFill(map){Object.keys(map).forEach(function(k){$('#'+k).value=map[k];V[k].touched=true;check(k)})}
+function demoClear(map){Object.keys(map).forEach(function(k){var e=$('#'+k);if(e.type!=='select-one')e.value='';clearV([k])})}
+
+/* Utilidades de formato */
+function pdate(s){var m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);if(!m)return null;var d=+m[1],mo=+m[2],y=+m[3],t=new Date(y,mo-1,d);
+  return(t.getFullYear()===y&&t.getMonth()===mo-1&&t.getDate()===d)?t:null}
+function maskDate(v){var d=v.replace(/\D/g,'').slice(0,8);return d.slice(0,2)+(d.length>2?'/':'')+d.slice(2,4)+(d.length>4?'/':'')+d.slice(4)}
+var DATE_HINT='Formato dd/mm/aaaa. Ejemplo: 25/12/2026.';
+function dateBase(v){if(!/^\d{2}\/\d{2}\/\d{4}$/.test(v))return 'Fecha incompleta. Use el formato dd/mm/aaaa. Ejemplo: 25/12/2026.';
+  var d=pdate(v);return d?null:'Esa fecha no existe en el calendario. Revise el día y el mes.'}
+var dateCommon={filter:maskDate,isBad:function(v){return /[^0-9\/]/.test(v)},fmsg:'Solo números. Las barras se agregan solas.',hint:DATE_HINT,required:true,req:'La fecha es obligatoria. Formato dd/mm/aaaa.'};
+function reportDate(v){var e=dateBase(v);if(e)return e;var y=pdate(v).getFullYear();return(y<2000||y>2100)?'El año debe estar entre 2000 y 2100.':''}
+function money(v){v=v.replace(/[^0-9.,]/g,'');var i=v.search(/[.,]/);if(i<0)return v.slice(0,7);return v.slice(0,i).slice(0,7)+v.charAt(i)+v.slice(i+1).replace(/[.,]/g,'').slice(0,2)}
+function nameField(id,msg){bind(id,{required:true,req:msg,hint:'Solo letras y espacios. Ejemplo: María José.',
+  filter:function(v){return v.replace(new RegExp('[^'+LET+'\\s]','g'),'')},fmsg:'Solo se permiten letras. Quite los números y símbolos.',
+  test:function(v){return new RegExp('^['+LET+']['+LET+'\\s]{1,39}$').test(v)?'':'Use de 2 a 40 letras, sin números ni símbolos. Ejemplo: María José.'}})}
+
+/* Acceso */
+bind('fUser',{required:true,req:'Escriba su usuario o su correo.',hint:'Su usuario o su correo, sin espacios.',
+  filter:function(v){return v.replace(/\s/g,'')},fmsg:'No se permiten espacios.',
+  test:function(v){return(RX_MAIL.test(v)||/^[A-Za-z][A-Za-z0-9._]{3,19}$/.test(v))?'':'Use de 4 a 20 letras, números, punto o guion bajo, y empiece por una letra. Ejemplo: usuario.demo'}});
+bind('fPass',{required:true,req:'Escriba su contraseña.',hint:'Mínimo 8 caracteres.',test:function(v){return v.length<8?'La contraseña tiene al menos 8 caracteres.':''}});
+bind('fCap',{required:true,req:'Escriba el código que aparece en la imagen.',hintEl:'#capHint',hint:'Escriba el código mostrado, letras y números.',
+  filter:function(v){return v.replace(/[^A-Za-z0-9]/g,'').toUpperCase()},isBad:function(v){return /[^A-Za-z0-9]/.test(v)},fmsg:'Solo letras y números.',
+  test:function(v){return v.toUpperCase()===capVal?'':'El código no coincide con la imagen. Revise o genere otro con ↻.'}});
+bind('fMail',{required:true,req:'Escriba su correo electrónico.',hint:'El correo con el que se registró. Ejemplo: nombre@ejemplo.com',
+  filter:function(v){return v.replace(/\s/g,'')},fmsg:'No se permiten espacios.',
+  test:function(v){return RX_MAIL.test(v)?'':'Formato de correo no válido. Ejemplo: nombre@ejemplo.com'}});
+
+/* Crear cuenta */
+nameField('gNom','Escriba sus nombres.');nameField('gApe','Escriba sus apellidos.');
+bind('gCed',{required:true,req:'La cédula es obligatoria.',hintEl:'#gCedH',hint:'Solo números, de 6 a 8 dígitos. Ejemplo: 12345678.',
+  filter:function(v){return v.replace(/\D/g,'').slice(0,8)},isBad:function(v){return /\D/.test(v)},fmsg:'Solo números, sin letras, puntos ni guiones.',
+  test:function(v){return /^\d{6,8}$/.test(v)?'':'La cédula tiene de 6 a 8 números, sin puntos. Ejemplo: 12345678.'}});
+bind('gFec',{required:true,req:dateCommon.req,hint:'Formato dd/mm/aaaa. Debe ser mayor de 18 años.',filter:maskDate,isBad:dateCommon.isBad,fmsg:dateCommon.fmsg,
+  test:function(v){var e=dateBase(v);if(e)return e;var d=pdate(v),t=new Date();if(d>t)return 'La fecha de nacimiento no puede ser futura.';
+    var a=t.getFullYear()-d.getFullYear();if(t.getMonth()<d.getMonth()||(t.getMonth()===d.getMonth()&&t.getDate()<d.getDate()))a--;
+    return a<18?'Debe ser mayor de 18 años para crear una cuenta.':(a>100?'Revise el año de nacimiento.':'')}});
+bind('gTel',{required:true,req:'El teléfono es obligatorio.',hint:'11 números, sin espacios ni guiones. Ejemplo: 04141234567.',
+  filter:function(v){return v.replace(/\D/g,'').slice(0,11)},isBad:function(v){return /\D/.test(v)},fmsg:'Solo números, sin espacios, guiones ni letras.',
+  test:function(v){return /^04(12|14|16|24|26)\d{7}$/.test(v)?'':'Debe tener 11 números y empezar por 0412, 0414, 0416, 0424 o 0426. Ejemplo: 04141234567.'}});
+bind('gMail',{required:true,req:'El correo es obligatorio.',hint:'Ejemplo: nombre@ejemplo.com',filter:function(v){return v.replace(/\s/g,'')},fmsg:'No se permiten espacios.',
+  test:function(v){return RX_MAIL.test(v)?'':'Formato de correo no válido. Ejemplo: nombre@ejemplo.com'}});
+bind('gUser',{required:true,req:'Elija un nombre de usuario.',hint:'De 4 a 20 caracteres: letras, números, punto o guion bajo. Empieza por letra.',
+  filter:function(v){return v.replace(/[^A-Za-z0-9._]/g,'')},fmsg:'Solo letras, números, punto y guion bajo.',
+  test:function(v){return /^[A-Za-z][A-Za-z0-9._]{3,19}$/.test(v)?'':'Use de 4 a 20 caracteres y empiece por una letra. Ejemplo: maria.perez'}});
+bind('gPass',{required:true,req:'Elija una contraseña.',hint:'Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo (!@#$%).',
+  filter:function(v){return v.replace(/\s/g,'')},fmsg:'La contraseña no puede tener espacios.',
+  test:function(v){var f=[];if(v.length<8)f.push('8 caracteres');if(!/[A-Z]/.test(v))f.push('una mayúscula');if(!/[a-z]/.test(v))f.push('una minúscula');if(!/\d/.test(v))f.push('un número');if(!/[^A-Za-z0-9]/.test(v))f.push('un símbolo');
+    return f.length?'Falta: '+f.join(', ')+'.':''}});
+bind('gPass2',{required:true,req:'Repita la contraseña.',hint:'Debe ser igual a la anterior.',test:function(v){return v===$('#gPass').value?'':'Las contraseñas no coinciden.'}});
+$('#gPass').addEventListener('input',function(){if(V.gPass2.touched)check('gPass2')});
+
+/* Productos */
+var PF=['fCode','fName','fCat','fPrice','fMin','fDesc'];
+bind('fCode',{required:true,req:'El código es obligatorio. Formato PRD-0000.',hint:'Único en el sistema. Formato PRD-0000. Ejemplo: PRD-0105.',
+  filter:function(v){return v.toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,8)},isBad:function(v){return /[^A-Za-z0-9-]/.test(v)},fmsg:'Solo letras, números y guion. Formato PRD-0000.',
+  test:function(v){return /^PRD-\d{4}$/.test(v)?'':'El código debe tener el formato PRD-0000. Ejemplo: PRD-0105.'}});
+bind('fName',{required:true,req:'El nombre es obligatorio.',hint:'Solo letras y espacios, de 3 a 50 caracteres. Ejemplo: Tornillo hexagonal.',
+  filter:function(v){return v.replace(new RegExp('[^'+LET+'\\s.\\-]','g'),'')},fmsg:'Solo letras y espacios. Los números y símbolos no se aceptan.',
+  test:function(v){return new RegExp('^['+LET+']['+LET+'\\s.\\-]{2,49}$').test(v)?'':'Use de 3 a 50 letras, sin números. Ejemplo: Tornillo hexagonal.'}});
+bind('fCat',{required:true,req:'Seleccione una categoría de la lista.',hint:'Obligatoria. Elija una opción de la lista.'});
+bind('fPrice',{required:true,req:'El precio es obligatorio. Ejemplo: 125,50.',hint:'Solo números, con coma o punto y hasta 2 decimales. Ejemplo: 125,50.',
+  filter:money,fmsg:'Solo números, un separador decimal y hasta 2 decimales.',
+  test:function(v){return /^\d{1,7}([.,]\d{1,2})?$/.test(v)?'':'Formato de precio no válido. Use números con hasta 2 decimales. Ejemplo: 125,50.'}});
+bind('fMin',{required:true,req:'La existencia mínima es obligatoria. Ejemplo: 10.',hint:'Número entero, sin decimales. Genera la alerta de reposición. Ejemplo: 10.',
+  filter:function(v){return v.replace(/\D/g,'').slice(0,6)},isBad:function(v){return /\D/.test(v)},fmsg:'Solo números enteros, sin letras, puntos ni comas.',
+  test:function(v){return /^\d{1,6}$/.test(v)?'':'Escriba un número entero. Ejemplo: 10.'}});
+bind('fDesc',{required:false,hint:'Opcional. Entre 10 y 300 caracteres.',test:function(v){return v.length<10?'Si la completa, use al menos 10 caracteres.':''}});
+$('#productForm').addEventListener('reset',function(){setTimeout(function(){clearV(PF)},0)});
+$('#productForm').addEventListener('submit',function(e){e.preventDefault();
+  if(!checkAll(PF)){toast('Revise los campos marcados en rojo.');return}
+  toast('Producto de ejemplo válido. En esta maqueta no se almacena.')});
+
+/* Fechas de reportes y bitácora */
+bind('rFrom',dateCommon.hint?{required:true,req:dateCommon.req,hint:DATE_HINT,filter:maskDate,isBad:dateCommon.isBad,fmsg:dateCommon.fmsg,test:reportDate}:{});
+bind('rTo',{required:true,req:dateCommon.req,hint:DATE_HINT,filter:maskDate,isBad:dateCommon.isBad,fmsg:dateCommon.fmsg,test:reportDate});
+bind('lFrom',{required:true,req:dateCommon.req,hint:DATE_HINT,filter:maskDate,isBad:dateCommon.isBad,fmsg:dateCommon.fmsg,test:reportDate});
+$('#btnSearch').addEventListener('click',function(){
+  if(!checkAll(['rFrom','rTo'])){toast('Revise las fechas marcadas en rojo.');return}
+  if(pdate($('#rFrom').value)>pdate($('#rTo').value)){setErr('rTo','La fecha final no puede ser anterior a la inicial.');$('#rTo').focus();toast('Revise el rango de fechas.');return}
+  toast('Consulta de ejemplo ejecutada. No se guardó nada.')});
+$('#btnFilter').addEventListener('click',function(){
+  if(!checkAll(['lFrom'])){toast('Revise la fecha marcada en rojo.');return}
+  toast('Filtro de ejemplo aplicado a la bitácora.')});
+
+var LET='A-Za-zÁÉÍÓÚÜÑáéíóúüñ';
+var RX_MAIL=/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+var capVal='';
+function setCap(){var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',t='';for(var i=0;i<5;i++)t+=c.charAt(Math.floor(Math.random()*c.length));capVal=t;$('#capCode').textContent=t;$('#fCap').value='';if(V.fCap)clearV(['fCap'])}
+function loginDefaults(){$('#fUser').value=role==='admin'?'admin.demo':'usuario.demo';$('#fPass').value='ejemplo-demo-2026';clearV(['fUser','fPass']);setCap()}
+$$('.rt').forEach(function(b){b.addEventListener('click',function(){applyRole(b.getAttribute('data-role'));loginDefaults()})});
+$('#capNew').addEventListener('click',function(){setCap();$('#fCap').focus()});
+$('#loginCard').addEventListener('submit',function(e){e.preventDefault();
+  if(!checkAll(['fUser','fPass','fCap'])){toast('Revise los campos marcados en rojo.');return}
+  showView('dashboard')});
+$('#linkRecover').addEventListener('click',function(){showView('recover')});
+$('#linkRecover').addEventListener('keydown',function(e){if(e.key==='Enter')showView('recover')});
+$('#linkRegister').addEventListener('click',function(){showView('register')});
+$('#backLogin').addEventListener('click',function(){showView('login')});
+$('#backLogin').addEventListener('keydown',function(e){if(e.key==='Enter')showView('login')});
+$('#backLogin2').addEventListener('click',function(){showView('login')});
+$('#recoverCard').addEventListener('submit',function(e){e.preventDefault();
+  var ok=checkAll(['fMail']);$('#recoverOk').hidden=!ok;if(!ok)toast('Escriba un correo válido.')});
+$('#regCard').addEventListener('submit',function(e){e.preventDefault();
+  var ok=checkAll(['gNom','gApe','gCed','gFec','gTel','gMail','gUser','gPass','gPass2']);
+  var t=$('#gTerm').checked;$('#gTermH').className=t?'hint':'msg';$('#gTermH').textContent=t?'':'Debe aceptar las condiciones para continuar.';
+  if(!ok||!t){$('#regOk').hidden=true;toast('Revise los campos marcados en rojo.');return}
+  $('#regOk').hidden=false;$('#regOk').scrollIntoView({block:'nearest'})});
+$('#gTerm').addEventListener('change',function(){if($('#gTerm').checked){$('#gTermH').className='hint';$('#gTermH').textContent=''}});
+
+$('#btnLogout').addEventListener('click',function(){showView('login')});
+$('#btnRestore').addEventListener('click',function(){
+  if($('#rWord').value.trim()!=='RESTAURAR'){$('#rWord').classList.add('err');toast('Escriba la palabra RESTAURAR para continuar.');return}
+  $('#rWord').classList.remove('err');
+  ask('¿Restaurar este respaldo?','Es la última confirmación. En este ejemplo no se modifica nada.','Sí, restaurar',true,function(){toast('Simulación terminada: no se restauró nada.')})});
+$('#btnBackup').addEventListener('click',function(){
+  var d=new Date(),p=function(n){return String(n).padStart(2,'0')};
+  var name='respaldo_'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+'.dump';
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td></td><td></td><td class="num">1 MB</td><td></td><td>admin.demo</td><td><span class="pill">Verificado</span></td><td><div class="acts"><button class="btn ghost sm" data-toast="Se descargaría el archivo, solo para el administrador.">Descargar</button><button class="btn ghost sm" data-go="restaurar">Restaurar</button></div></td>';
+  var c=tr.children;c[0].textContent=name;c[1].textContent=$('#bType').value;c[3].textContent=p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes());
+  $('#backupRows').insertBefore(tr,$('#backupRows').firstChild);toast('Respaldo de ejemplo agregado a la lista.')});
+/* Fichas técnicas (pop-ups con información de apoyo) */
+function erSvg(){
+  var B=[
+   {n:'ROL',x:20,y:20,w:150,f:['id_rol  PK','nombre']},
+   {n:'USUARIO',x:20,y:130,w:170,f:['id_usuario  PK','id_rol  FK','usuario  UK','clave_hash','estado']},
+   {n:'BITACORA',x:20,y:285,w:170,f:['id_bitacora  PK','id_usuario  FK','operacion','fecha_hora']},
+   {n:'MOVIMIENTO',x:270,y:130,w:190,f:['id_mov  PK','id_usuario  FK','tipo','fecha','estado']},
+   {n:'DETALLE_MOVIMIENTO',x:520,y:130,w:180,f:['id_detalle  PK','id_mov  FK','id_producto  FK','cantidad']},
+   {n:'PRODUCTO',x:520,y:255,w:180,f:['id_producto  PK','codigo  UK','nombre','id_categoria  FK','id_proveedor  FK','precio','stock_minimo','estado']},
+   {n:'CATEGORIA',x:270,y:265,w:190,f:['id_categoria  PK','nombre']},
+   {n:'PROVEEDOR',x:270,y:345,w:190,f:['id_proveedor  PK','nombre']}
+  ];
+  var s='<svg viewBox="0 0 720 420" role="img" aria-label="Diagrama entidad-relación de SIGI: rol, usuario, bitácora, movimiento, detalle de movimiento, producto, categoría y proveedor" xmlns="http://www.w3.org/2000/svg" font-family="Inter,Arial,sans-serif">';
+  var L=[[95,82,95,130,'1',0,'N'],[95,240,95,285,'1',0,'N'],[190,185,270,185,'1',0,'N'],[460,185,520,185,'1',0,'N'],[610,224,610,255,'1',0,'N'],[460,296,520,296,'1',0,'N'],[460,376,520,376,'1',0,'N']];
+  L.forEach(function(l){s+='<line x1="'+l[0]+'" y1="'+l[1]+'" x2="'+l[2]+'" y2="'+l[3]+'" stroke="#1D4E89" stroke-width="1.8"/>';
+    var v=l[0]===l[2];
+    s+='<text x="'+(v?l[0]+6:l[0]+4)+'" y="'+(v?l[1]+13:l[1]-5)+'" font-size="11" font-weight="700" fill="#1D4E89">'+l[4]+'</text>';
+    s+='<text x="'+(v?l[2]+6:l[2]-14)+'" y="'+(v?l[3]-5:l[3]-5)+'" font-size="11" font-weight="700" fill="#1D4E89">'+l[6]+'</text>'});
+  B.forEach(function(b){var h=30+b.f.length*16;
+    s+='<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+h+'" rx="8" fill="#fff" stroke="#1D4E89" stroke-width="1.5"/>';
+    s+='<path d="M'+b.x+' '+(b.y+26)+'V'+(b.y+8)+'a8 8 0 0 1 8-8h'+(b.w-16)+'a8 8 0 0 1 8 8V'+(b.y+26)+'z" fill="#0B2545"/>';
+    s+='<text x="'+(b.x+b.w/2)+'" y="'+(b.y+17)+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">'+b.n+'</text>';
+    b.f.forEach(function(f,i){s+='<text x="'+(b.x+10)+'" y="'+(b.y+43+i*16)+'" font-size="11.5" fill="#1B2536">'+f+'</text>'})});
+  return s+'</svg>';
+}
+var INFO={
+ login:{tag:'Etapas 6 y 7',t:'Cómo se protege el acceso',h:'<p>El formulario es solo la parte visible. La seguridad real ocurre en el servidor, en este orden:</p><div class="flow"><div class="fb"><b>1. Recibe</b>usuario y clave por HTTPS</div><span class="ar">→</span><div class="fb"><b>2. Busca</b>con consulta preparada</div><span class="ar">→</span><div class="fb"><b>3. Compara</b>contra el hash guardado</div><span class="ar">→</span><div class="fb"><b>4. Crea sesión</b>y regenera su ID</div><span class="ar">→</span><div class="fb"><b>5. Anota</b>el acceso en la bitácora</div></div><h4>Reglas clave</h4><ul><li>La contraseña nunca se guarda en texto plano: solo su <b>hash</b> con sal (bcrypt o Argon2).</li><li>Mensaje de error genérico: «usuario o contraseña incorrectos».</li><li>Bloqueo temporal tras varios intentos fallidos (por ejemplo 5 en 10 minutos).</li><li>Cookie de sesión con las marcas HttpOnly, Secure y SameSite.</li></ul><h4>Ejemplo de consulta preparada</h4><pre>SELECT id_usuario, clave_hash, estado\nFROM usuario\nWHERE usuario = :usuario;   -- el valor nunca se concatena al texto SQL</pre>'},
+ roles:{tag:'Etapa 8',t:'Roles y permisos',h:'<p>El menú que ve cada persona depende de su rol, pero ocultar una opción no basta: el servidor comprueba el permiso en cada petición.</p><div class="scroll"><table><thead><tr><th>Función</th><th>Administrador</th><th>Almacenista</th><th>Supervisor</th><th>Solicitante</th></tr></thead><tbody><tr><td>Productos</td><td>Total</td><td>Total</td><td>Consulta</td><td>—</td></tr><tr><td>Entradas y salidas</td><td>Total</td><td>Registra</td><td>Consulta</td><td>—</td></tr><tr><td>Reportes</td><td>Todos</td><td>Propios</td><td>Todos</td><td>—</td></tr><tr><td>Bitácora</td><td>Sí</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Respaldos</td><td>Sí</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div><p style="margin-top:12px">Matriz de ejemplo. La de la guía se define en la Etapa 4 y se implementa en la Etapa 7.</p>'},
+ kpi:{tag:'Etapa 8',t:'De dónde sale este dato',h:'<p>Cada tarjeta y cada alerta del panel sale de una consulta real. Esta es la de «productos por reponer»:</p><pre>SELECT codigo, nombre, stock_actual, stock_minimo\nFROM producto\nWHERE estado = \'ACTIVO\'\n  AND stock_actual &lt; stock_minimo\nORDER BY (stock_minimo - stock_actual) DESC\nLIMIT 10;</pre><ul><li>Nada se escribe a mano: si el dato cambia, el panel cambia.</li><li>Un índice sobre <code>estado</code> mantiene la consulta rápida aunque crezca el catálogo.</li><li>El panel de cada rol muestra solo los indicadores que le sirven.</li></ul>'},
+ er:{tag:'Etapas 5 y 9',t:'Modelo de datos de SIGI',h:'<p>Este formulario guarda una fila en <b>PRODUCTO</b>. Así se relaciona con el resto del modelo. «1» y «N» indican la cardinalidad de cada relación.</p><div class="erwrap">'+erSvg()+'</div><h4>Qué garantiza la base de datos</h4><ul><li><b>PK</b>: identifica cada fila. <b>FK</b>: obliga a que el dato relacionado exista. <b>UK</b>: impide repetidos, por ejemplo el código del producto.</li><li><code>stock_minimo</code> y <code>precio</code> llevan restricción <code>CHECK (valor &gt;= 0)</code>.</li><li>Las existencias no se editan a mano: son el resultado de los movimientos.</li></ul>'},
+ baja:{tag:'Etapa 14',t:'Borrar, desactivar o archivar',h:'<p>Un producto con movimientos no puede borrarse, porque se perdería el historial y fallaría la clave foránea. Por eso el botón dice «Desactivar».</p><pre>-- Borrado lógico: la fila se conserva\nUPDATE producto\nSET    estado = \'INACTIVO\'\nWHERE  id_producto = :id;</pre><div class="scroll"><table><thead><tr><th>Opción</th><th>Qué hace</th><th>Cuándo usarla</th></tr></thead><tbody><tr><td>Desactivar</td><td>Marca la fila, no la borra</td><td>Caso normal</td></tr><tr><td>Borrar</td><td>Elimina la fila</td><td>Solo si nunca tuvo movimientos</td></tr><tr><td>Archivar</td><td>Mueve filas antiguas a otra tabla</td><td>Mantenimiento periódico</td></tr></tbody></table></div>'},
+ sql:{tag:'Etapa 15',t:'La consulta detrás del reporte',h:'<p>Los filtros de la pantalla arman una consulta con parámetros. Los valores viajan aparte del texto SQL, así que nunca se concatenan.</p><pre>SELECT m.fecha, m.numero, p.nombre, m.tipo,\n       d.cantidad, u.usuario\nFROM   movimiento m\nJOIN   detalle_movimiento d ON d.id_mov = m.id_mov\nJOIN   producto p           ON p.id_producto = d.id_producto\nJOIN   usuario u            ON u.id_usuario = m.id_usuario\nWHERE  m.fecha BETWEEN :desde AND :hasta\n  AND  (:producto IS NULL OR p.id_producto = :producto)\n  AND  m.estado = :estado\nORDER  BY m.fecha DESC\nLIMIT  :tamano OFFSET :inicio;</pre><ul><li>Los totales se calculan con otra consulta (<code>SUM</code>) sin <code>LIMIT</code>, para cubrir todo el resultado.</li><li>El PDF, el Excel y el CSV reutilizan esta misma consulta.</li></ul>'},
+ bitacora:{tag:'Etapa 17',t:'Tabla de la bitácora',h:'<p>Es una tabla de solo agregar: el sistema inserta filas, pero ninguna pantalla las edita o borra.</p><pre>CREATE TABLE bitacora (\n  id_bitacora  BIGINT PRIMARY KEY,\n  fecha_hora   TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  id_usuario   INT         NULL REFERENCES usuario(id_usuario),\n  modulo       VARCHAR(40) NOT NULL,\n  operacion    VARCHAR(40) NOT NULL,\n  registro     VARCHAR(60) NULL,\n  resultado    VARCHAR(10) NOT NULL,   -- EXITOSO | FALLIDO\n  ip_origen    VARCHAR(45) NULL\n);</pre><ul><li><code>id_usuario</code> admite nulo para anotar intentos de acceso de personas sin identificar.</li><li>Nunca se registran contraseñas ni datos sensibles completos.</li><li>Un índice por <code>fecha_hora</code> acelera los filtros.</li></ul>'},
+ respaldo:{tag:'Etapa 16',t:'Cómo se hace un respaldo',h:'<div class="flow"><div class="fb"><b>1. Vuelca</b>la base de datos</div><span class="ar">→</span><div class="fb"><b>2. Comprime</b>y nombra el archivo</div><span class="ar">→</span><div class="fb"><b>3. Calcula</b>la huella SHA-256</div><span class="ar">→</span><div class="fb"><b>4. Guarda</b>fuera de la carpeta pública</div><span class="ar">→</span><div class="fb"><b>5. Anota</b>en la bitácora</div></div><h4>Ejemplo del paso 1 (PostgreSQL)</h4><pre>pg_dump --format=custom --file=respaldo_20261210_1520.dump sigi</pre><h4>Y del paso 3</h4><pre>sha256sum respaldo_20261210_1520.dump &gt; respaldo_20261210_1520.sha256</pre><ul><li>Regla 3-2-1: tres copias, en dos tipos de medio, una de ellas fuera de la sede.</li><li>Un respaldo que nunca se probó restaurando no se puede dar por bueno.</li></ul>'},
+ restaurar:{tag:'Etapa 16',t:'Cómo se restaura con seguridad',h:'<div class="flow"><div class="fb"><b>1. Verifica</b>la huella SHA-256</div><span class="ar">→</span><div class="fb"><b>2. Respalda</b>el estado actual</div><span class="ar">→</span><div class="fb"><b>3. Bloquea</b>el acceso de otros usuarios</div><span class="ar">→</span><div class="fb"><b>4. Restaura</b>el archivo elegido</div><span class="ar">→</span><div class="fb"><b>5. Valida</b> y anota en la bitácora</div></div><h4>Ejemplo del paso 4 (PostgreSQL)</h4><pre>pg_restore --clean --if-exists --dbname=sigi respaldo_20261210_1520.dump</pre><ul><li>La confirmación por escrito y la contraseña evitan restauraciones por descuido.</li><li>El respaldo automático previo permite deshacer si algo sale mal.</li><li>Los usuarios conectados deben avisarse antes: la restauración interrumpe su trabajo.</li></ul>'}
+};
+var infoFrom=null;
+function openInfo(k){var d=INFO[k];if(!d)return;infoFrom=document.activeElement;
+  $('#iTag').textContent=d.tag;$('#iTitle').textContent=d.t;$('#iBody').innerHTML=d.h;$('#iBody').scrollTop=0;
+  $('#info').hidden=false;$('#iClose').focus()}
+function closeInfo(){$('#info').hidden=true;if(infoFrom&&infoFrom.focus)try{infoFrom.focus()}catch(e){}}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-info]');if(b&&!tour.on){e.stopPropagation();openInfo(b.getAttribute('data-info'))}},true);
+$('#iClose').addEventListener('click',closeInfo);
+$('#info').addEventListener('click',function(e){if(e.target.id==='info')closeInfo()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#info').hidden)closeInfo()});
+
+/* Tour guiado */
+var STEPS=[
+ {v:'login',tag:'Inicio',t:'Recorrido por SIGI',x:'Esta maqueta muestra las pantallas principales de un sistema de inventario: acceso, panel, registro, reportes, bitácora y respaldos. Los datos son ficticios y nada se guarda. Avance con Siguiente o con las flechas del teclado.'},
+ {v:'login',s:'#loginCard',pos:'left',tag:'Etapa 6 · Acceso',t:'Pantalla de acceso',x:'Es la puerta del sistema y solo muestra lo necesario: identidad de la organización, usuario, contraseña y un enlace para recuperar la cuenta.'},
+ {v:'login',s:'#roleTabs',pos:'left',tag:'Etapas 4 y 6',t:'Usuario o administrador',x:'El acceso se elige desde el inicio. Con el perfil Usuario se ven las opciones de uso diario. Con Administrador se agregan Bitácora, Respaldos y Restauración. El servidor decide los permisos reales, no esta pestaña.'},
+ {v:'login',s:'#loginCard .hs',pos:'left',tag:'Fichas técnicas',t:'Botones «i» con más información',x:'En los puntos clave hay un botón azul con una «i». Al pulsarlo se abre una ficha con el detalle técnico: modelo de datos, consultas, reglas de seguridad. Pruebe esta cuando termine el tour.'},
+ {v:'login',s:'#loginFields',pos:'left',tag:'Etapas 6 y 7',t:'Usuario y contraseña',x:'El navegador revisa el formato, pero decide el servidor. Si falla, el mensaje es genérico para no revelar qué dato era incorrecto. La contraseña se guarda como hash, nunca en texto plano.'},
+ {v:'login',s:'#captchaBox',pos:'left',tag:'Etapa 6',t:'Código de verificación',x:'Hay que escribir el mismo código que muestra la imagen. Si no coincide, no se entra. El botón ↻ genera otro. Además conviene limitar los intentos, por ejemplo con un bloqueo temporal tras cinco fallos.'},
+ {v:'login',s:'#linkRecover',pos:'bottom',tag:'Etapa 6',t:'Recuperar la contraseña',x:'Un enlace visible evita que el usuario pida ayuda por fuera del sistema. Al pulsarlo se pasa a la pantalla de recuperación.'},
+ {v:'recover',s:'#recoverCard',pos:'left',tag:'Etapa 6',t:'Recuperación segura',x:'El sistema responde lo mismo exista o no el correo, para no revelar quién tiene cuenta. El enlace enviado es de un solo uso y vence pronto.'},
+ {v:'login',s:'#linkRegister',pos:'bottom',tag:'Etapas 6 y 7',t:'Crear una cuenta',x:'Desde el inicio se puede solicitar una cuenta nueva. Pulse Siguiente para ver el formulario.'},
+ {v:'register',s:'#regCard',pos:'left',tag:'Etapa 7',t:'Cada campo con su regla',x:'Los nombres aceptan solo letras, la cédula y el teléfono solo números, la fecha debe existir y la persona ser mayor de edad, el correo debe tener formato válido y la contraseña pide mayúscula, número y símbolo. Aquí se cargaron valores incorrectos a propósito para mostrar los mensajes.',
+  enter:function(){demoFill({gNom:'Ana2',gCed:'12ab',gFec:'31/02/2026',gTel:'1234',gMail:'ana@',gUser:'1ana',gPass:'abc'})},
+  leave:function(){demoClear({gNom:1,gCed:1,gFec:1,gTel:1,gMail:1,gUser:1,gPass:1})}},
+ {v:'login',s:'#btnLogin',pos:'left',tag:'Etapas 6 y 17',t:'Ingresar',x:'Al validar las credenciales, el servidor crea la sesión, regenera su identificador y anota el acceso en la bitácora. Siguiente lleva al panel.'},
+ {v:'dashboard',s:'#sideNav',pos:'right',tag:'Etapa 8',t:'Menú según el rol',x:'Cada opción corresponde a un caso de uso. Como administrador se ven todas. Con el acceso de usuario desaparecen Bitácora, Respaldos y Restaurar. El servidor lo vuelve a comprobar en cada petición.'},
+ {v:'dashboard',s:'#kpis',pos:'bottom',tag:'Etapa 8',t:'Indicadores',x:'Entre tres y cinco cifras que invitan a actuar. Cada una sale de una consulta real a la base de datos, no de un número escrito a mano.'},
+ {v:'dashboard',s:'#lowStock',pos:'top',tag:'Etapa 8',t:'Productos por reponer',x:'La existencia actual se compara con el mínimo definido para cada producto. Es la alerta que más usa un almacenista.'},
+ {v:'dashboard',s:'#weekChart',pos:'left',tag:'Etapa 8',t:'Actividad reciente',x:'Un resumen visual del ritmo de entradas y salidas. Debe calcularse con movimientos reales.'},
+ {v:'productos',s:'#productForm',pos:'right',tag:'Etapa 9',t:'Formulario de registro',x:'Cada campo lleva etiqueta, marca de obligatorio y una ayuda breve. Las existencias aparecen bloqueadas: solo cambian con entradas y salidas.'},
+ {v:'productos',s:'#productForm .hs',pos:'left',tag:'Etapa 5',t:'Ficha del modelo de datos',x:'Este botón abre el diagrama entidad-relación de SIGI, con las claves primarias y foráneas y las reglas que impone la base de datos. Hay fichas parecidas en el panel, el reporte, la bitácora y los respaldos.'},
+ {v:'productos',s:'#fCode',pos:'bottom',tag:'Etapa 7',t:'Validación en el campo',x:'Aquí se escribió un código incompleto. El mensaje dice el formato correcto y da un ejemplo, sin lenguaje técnico. La misma regla se repite en el servidor y en la base de datos.',enter:function(){demoFill({fCode:'PRD-12'})},leave:function(){demoClear({fCode:1})}},
+ {v:'productos',s:'#productForm .grid',pos:'bottom',tag:'Etapa 7',t:'Letras donde van letras, números donde van números',x:'El nombre no acepta números, el precio solo números con hasta 2 decimales y la existencia mínima solo enteros. Lo que no corresponde ni se escribe, y el mensaje explica el formato. Aquí se cargaron valores incorrectos a propósito.',
+  enter:function(){demoFill({fName:'Tuerca 8',fPrice:'12,5x',fMin:'3.5'});check('fCat');V.fCat.touched=true;check('fCat')},
+  leave:function(){demoClear({fName:1,fPrice:1,fMin:1,fCat:1})}},
+ {v:'productos',s:'#productTable',pos:'top',tag:'Etapas 9 y 14',t:'Listado con acciones',x:'Se puede buscar, filtrar y paginar. En lugar de borrar se desactiva, para conservar el historial de movimientos.'},
+ {v:'reportes',s:'#repFilters',pos:'bottom',tag:'Etapa 15',t:'Filtros combinables',x:'Cada reporte responde una pregunta concreta: qué entró y qué salió. Los filtros se combinan y se aplican con consultas preparadas.'},
+ {v:'reportes',s:'#repResults',pos:'top',tag:'Etapas 11 y 15',t:'Totales y exportación',x:'Los totales salen de todo el resultado, no solo de la página visible. El mismo resultado se exporta a PDF, Excel o CSV, o se imprime.'},
+ {v:'bitacora',s:'#logFilters',pos:'bottom',tag:'Etapa 17',t:'Bitácora de auditoría',x:'Registra quién hizo qué, cuándo y con qué resultado. Se consulta por usuario, fecha, módulo y operación.'},
+ {v:'bitacora',s:'#logFail',pos:'top',tag:'Etapa 17',t:'Los fallos también cuentan',x:'Los intentos de acceso fallidos quedan anotados. La bitácora no se edita ni se borra desde el sistema y nunca guarda contraseñas.'},
+ {v:'respaldos',s:'#backupForm',pos:'bottom',tag:'Etapa 16',t:'Generar un respaldo',x:'Solo el administrador puede hacerlo. Elige qué incluir (base de datos, archivos o ambos) y el sistema nombra el archivo con tipo, fecha y hora.'},
+ {v:'respaldos',s:'#backupList',pos:'top',tag:'Etapa 16',t:'Respaldos disponibles',x:'Cada archivo guarda su huella SHA-256 para comprobar que no cambió. Vive fuera de la carpeta pública y conviene tener además una copia externa.'},
+ {v:'restaurar',s:'#restoreCard',pos:'right',tag:'Etapa 16',t:'Restaurar con cuidado',x:'Tres pasos: elegir el respaldo, revisar su información y confirmar por escrito. Antes de restaurar, el sistema guarda el estado actual por si hay que volver atrás.'},
+ {v:'restaurar',tag:'Cierre',t:'Fin del recorrido',x:'Así se conectan las etapas de la guía: de un acceso seguro a un respaldo que se puede restaurar. Ahora puede navegar libremente por el menú o repetir el tour con el botón de arriba.'}
+];
+var tour={on:false,i:0};
+var spot=$('#spot'),pop=$('#pop'),blk=$('#tblock');
+function target(s){var el=s.s?$(s.s):null;return el&&el.offsetParent!==null?el:null}
+function go(i){
+  var prev=STEPS[tour.i];if(tour.on&&prev&&prev.leave)prev.leave();
+  tour.i=i;var s=STEPS[i];
+  if(current!==s.v)showView(s.v);
+  if(s.enter)s.enter();
+  $('#pTag').textContent=s.tag;$('#pStep').textContent='Paso '+(i+1)+' de '+STEPS.length;
+  $('#pTitle').textContent=s.t;$('#pText').textContent=s.x;
+  $('#pBar').style.width=((i+1)/STEPS.length*100)+'%';
+  $('#pPrev').disabled=i===0;$('#pPrev').style.opacity=i===0?.45:1;
+  $('#pNext').textContent=i===STEPS.length-1?'Finalizar':'Siguiente';
+  var el=target(s),mobile=innerWidth<=700;
+  if(el){
+    var r=el.getBoundingClientRect(),lo=70,hi=innerHeight-(mobile?250:70);
+    if(r.top<lo||r.bottom>hi){
+      var top=mobile?r.top+scrollY-lo:r.top+scrollY-Math.max(lo,(innerHeight-r.height)/2);
+      window.scrollTo(0,Math.max(0,top));
+    }
+  }
+  measure();pNextFocus();
+}
+function pNextFocus(){try{$('#pNext').focus({preventScroll:true})}catch(e){}}
+function measure(){
+  if(!tour.on)return;
+  var s=STEPS[tour.i],el=target(s),mobile=innerWidth<=700,pad=8;
+  if(el){
+    var r=el.getBoundingClientRect();
+    spot.style.top=(r.top-pad)+'px';spot.style.left=(r.left-pad)+'px';spot.style.width=(r.width+pad*2)+'px';spot.style.height=(r.height+pad*2)+'px';
+    if(mobile){pop.style.left='';pop.style.top='';return}
+    var w=pop.offsetWidth,h=pop.offsetHeight,m=12,gap=pad+14;
+    var cand={
+      bottom:[r.left+r.width/2-w/2,r.bottom+gap],
+      top:[r.left+r.width/2-w/2,r.top-gap-h],
+      right:[r.right+gap,r.top],
+      left:[r.left-gap-w,r.top]
+    };
+    var order=[s.pos,'bottom','top','right','left'],pick=null;
+    for(var k=0;k<order.length;k++){var c=cand[order[k]];if(!c)continue;
+      var x=Math.min(Math.max(c[0],m),innerWidth-w-m),y=c[1];
+      if(order[k]==='left'||order[k]==='right'){y=Math.min(Math.max(y,60),innerHeight-h-m)}
+      if(y>=52&&y+h<=innerHeight-m&&(order[k]==='top'||order[k]==='bottom'||x===c[0])){pick=[x,y];break}}
+    if(!pick)pick=[innerWidth-w-16,innerHeight-h-16];
+    pop.style.left=pick[0]+'px';pop.style.top=pick[1]+'px';
+  }else{
+    spot.style.top=(innerHeight/2)+'px';spot.style.left=(innerWidth/2)+'px';spot.style.width='0px';spot.style.height='0px';
+    if(mobile){pop.style.left='';pop.style.top=''}
+    else{var w2=pop.offsetWidth,h2=pop.offsetHeight;pop.style.left=Math.max(12,(innerWidth-w2)/2)+'px';pop.style.top=Math.max(60,(innerHeight-h2)/2)+'px'}
+  }
+}
+function start(){
+  applyRole('admin');loginDefaults();
+  tour.on=true;$('#modal').hidden=true;
+  blk.hidden=spot.hidden=pop.hidden=false;document.body.style.overflowX='hidden';
+  tour.i=0;go(0);
+}
+function stop(){
+  var s=STEPS[tour.i];if(s&&s.leave)s.leave();
+  tour.on=false;blk.hidden=spot.hidden=pop.hidden=true;document.body.style.overflowX='';
+  $('#startTour').focus();
+}
+$('#startTour').addEventListener('click',function(){if(current!=='login')showView('login');start()});
+$('#pNext').addEventListener('click',function(){if(tour.i>=STEPS.length-1)stop();else go(tour.i+1)});
+$('#pPrev').addEventListener('click',function(){if(tour.i>0)go(tour.i-1)});
+$('#pClose').addEventListener('click',stop);$('#pSkip').addEventListener('click',stop);
+document.addEventListener('keydown',function(e){
+  if(!tour.on)return;
+  if(e.key==='ArrowRight'){e.preventDefault();$('#pNext').click()}
+  else if(e.key==='ArrowLeft'){e.preventDefault();$('#pPrev').click()}
+  else if(e.key==='Escape'){stop()}
+  else if(e.key==='Tab'){var f=$$('button:not([disabled])',pop),a=document.activeElement;
+    if(f.indexOf(a)<0){e.preventDefault();f[0].focus()}
+    else if(e.shiftKey&&a===f[0]){e.preventDefault();f[f.length-1].focus()}
+    else if(!e.shiftKey&&a===f[f.length-1]){e.preventDefault();f[0].focus()}}
+});
+var raf;function again(){cancelAnimationFrame(raf);raf=requestAnimationFrame(measure)}
+window.addEventListener('resize',again);window.addEventListener('scroll',again,{passive:true});
+
+applyRole('user');loginDefaults();
+showView(fromHash());
+window.__tour={start:start,go:go,steps:STEPS.length};
+})();
+</script>
+</body>
+</html>

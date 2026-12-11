@@ -1,0 +1,9 @@
+SIGI - Maqueta con tour guiado
+==============================
+Abra el archivo index.html con doble clic en cualquier navegador (Chrome, Edge, Firefox).
+No necesita instalar nada ni tener internet. Usa la tipografia Inter si esta instalada; si no, una del sistema.
+
+Contenido: login (Usuario / Administrador), crear cuenta, recuperar contrasena, dashboard,
+registro de productos, reportes, bitacora, respaldos y restauracion. Todo con datos ficticios.
+Boton "Iniciar tour guiado" (arriba a la derecha) para el recorrido paso a paso.
+Botones azules con una "i" abren fichas tecnicas (modelo de datos, consultas, seguridad).
